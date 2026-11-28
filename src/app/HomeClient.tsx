@@ -95,6 +95,10 @@ const PairedTab = dynamic(() => import("@/components/tabs/PairedTab"), { loading
 
 type ActiveTab = "terminal" | "agent" | "indexes" | "news" | "paired" | "traction" | "public";
 // App sections, shared by the wide-screen sidebar and the tab bar below the header
+// B20 uiMultiplier: small steps above 1 are reinvested dividends; a jump (e.g. 8 after an 8-for-1 split) is a split
+const multiplierKind = (m: number): "split" | "dividend" | null => (m >= 1.5 || m < 0.99999 ? "split" : m > 1.00001 ? "dividend" : null);
+const multiplierNote = (m: number) => (multiplierKind(m) === "split" ? "Stock split" : multiplierKind(m) === "dividend" ? "Dividend Reinvested" : "");
+
 const SECTION_TABS: { id: ActiveTab; label: string; icon: typeof TrendingUp; badge: string }[] = [
   { id: "terminal", label: "Market", icon: TrendingUp, badge: "10 stocks" },
   { id: "agent", label: "Agent", icon: Bot, badge: "Agentic" },
@@ -1858,7 +1862,7 @@ export default function StockMaxxingDashboard() {
         selectedSectorFilter === "ALL" || st.sector === selectedSectorFilter;
       const matchesSignal =
         selectedSignalFilter === "ALL" ||
-        (selectedSignalFilter === "DIVIDEND" && st.uiMultiplier > 1.00001) ||
+        (selectedSignalFilter === "DIVIDEND" && multiplierKind(st.uiMultiplier) !== null) ||
         (selectedSignalFilter === "DISCOUNT" && st.weekendSignal === "BUY_DEX_DISCOUNT");
       return matchesSearch && matchesSector && matchesSignal;
     })
@@ -2953,7 +2957,8 @@ export default function StockMaxxingDashboard() {
                 </div>
                 <div className="flex items-center gap-2 text-xs">
                   <span className="inline-flex items-center gap-1.5 rounded-md bg-emerald-500/10 border border-emerald-500/30 px-2.5 py-1 font-mono text-emerald-300">
-                    Dividend-Adjusted Multiplier Active (AAPLc, NVDAc, METAc, GOOGLc &gt; 1.000x)
+                    Multiplier active:{" "}
+                    {stocks.filter((st) => multiplierKind(st.uiMultiplier)).map((st) => `${st.symbol} ${st.uiMultiplier >= 1.5 ? `${+st.uiMultiplier.toFixed(4)}x split` : `${st.uiMultiplier.toFixed(4)}x`}`).join(" · ") || "none"}
                   </span>
                 </div>
               </div>
@@ -2986,7 +2991,7 @@ export default function StockMaxxingDashboard() {
 
                   {[
                     { id: "ALL", label: "All Stocks" },
-                    { id: "DIVIDEND", label: "Dividend Boosted (>1.000x)" },
+                    { id: "DIVIDEND", label: "Multiplier ≠ 1x (dividends & splits)" },
                     { id: "DISCOUNT", label: "Below NAV" },
                   ].map((sig) => (
                     <button
@@ -3096,7 +3101,7 @@ export default function StockMaxxingDashboard() {
                   </thead>
                   <tbody className="divide-y divide-slate-800/60 text-xs">
                     {filteredStocks.map((stock) => {
-                      const hasDividendBoost = stock.uiMultiplier > 1.00001;
+                      const hasDividendBoost = multiplierKind(stock.uiMultiplier) !== null;
                       const bal = walletBalances[stock.symbol];
                       const isRowSelected = chartSelectedSymbol === stock.symbol;
                       return (
@@ -3214,7 +3219,7 @@ export default function StockMaxxingDashboard() {
                             </span>
                             {hasDividendBoost && (
                               <div className="text-[10px] text-emerald-400 mt-0.5">
-                                Dividend Reinvested
+                                {multiplierNote(stock.uiMultiplier)}
                               </div>
                             )}
                           </td>
