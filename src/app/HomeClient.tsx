@@ -9,6 +9,7 @@ import {
   CircleHelp,
   Code2,
   Puzzle,
+  Rocket,
   Check,
   CheckCircle2,
   ChevronDown,
@@ -111,7 +112,8 @@ const SECTION_TABS: { id: ActiveTab; label: string; icon: typeof TrendingUp; bad
 // Pages outside the app: guides, proofs and terms
 // `img`: a partner mark shown as is (Bankr's own logo, unchanged, as a "works with" marker)
 const RESOURCE_LINKS: { href: string; label: string; icon: typeof TrendingUp; img?: string; isNew?: boolean }[] = [
-  { href: "/bankr", label: "Bankr skill", icon: Puzzle, img: "/logos/partners/bankr.svg", isNew: true },
+  { href: "/start", label: "Start with $5", icon: Rocket, isNew: true },
+  { href: "/bankr", label: "Bankr skill", icon: Puzzle, img: "/logos/partners/bankr.svg" },
   { href: "/verify", label: "Verify", icon: ShieldCheck },
   { href: "/stats", label: "Live stats", icon: BarChart3 },
   { href: "/status", label: "Status", icon: Activity },
@@ -2321,7 +2323,8 @@ export default function StockMaxxingDashboard() {
         </nav>
         {/* Phones: the bottom bar holds the tabs, so the help links sit under the header */}
         <div className="md:hidden mx-auto flex max-w-7xl justify-center gap-5 px-3 pb-1.5 text-[11px] font-semibold text-slate-400">
-          <a href="/bankr" className="inline-flex items-center gap-1 text-cyan-300 hover:text-white"><img src="/logos/partners/bankr.svg" alt="" className="h-3 w-3 rounded-sm" />Bankr skill</a>
+          <a href="/start" className="text-cyan-300 hover:text-white">Start $5</a>
+          <a href="/bankr" className="inline-flex items-center gap-1 hover:text-white"><img src="/logos/partners/bankr.svg" alt="" className="h-3 w-3 rounded-sm" />Bankr</a>
           <a href="/verify" className="hover:text-white">Verify</a>
           <a href="/stats" className="hover:text-white">Live stats</a>
           <a href="/faq" className="hover:text-white">FAQ</a>
