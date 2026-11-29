@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import type { NextRequest } from "next/server";
 import { kvEnabled, kvPipeline } from "./kv";
 
@@ -21,10 +20,12 @@ const KEEP_DAYS = 400;
 const today = () => new Date().toISOString().slice(0, 10);
 const salt = () => process.env.CRON_SECRET || process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN || "maxxagent";
 
-function visitorId(req: NextRequest, day: string): string {
+// Web Crypto, so this also runs in the edge middleware (cached responses are counted there)
+async function visitorId(req: NextRequest, day: string): Promise<string> {
   const ip = (req.headers.get("x-forwarded-for") || req.headers.get("x-real-ip") || "").split(",")[0].trim();
   const ua = req.headers.get("user-agent") || "";
-  return createHash("sha256").update(`${salt()}|${day}|${ip}|${ua}`).digest("hex").slice(0, 20);
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${salt()}|${day}|${ip}|${ua}`));
+  return Array.from(new Uint8Array(digest).slice(0, 10), (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
 export function shouldCount(req: NextRequest): boolean {
@@ -38,7 +39,8 @@ export function shouldCount(req: NextRequest): boolean {
 export async function countUsage(req: NextRequest, event: UsageEvent): Promise<void> {
   if (!shouldCount(req)) return;
   const day = today();
-  const id = visitorId(req, day);
+  const id = await visitorId(req, day).catch(() => "");
+  if (!id) return;
   const ttl = KEEP_DAYS * 86400;
   await kvPipeline([
     ["INCR", `usage:t:${event}`],

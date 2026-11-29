@@ -1,4 +1,5 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextFetchEvent, NextRequest, NextResponse } from "next/server";
+import { countUsage } from "@/lib/usage";
 import { miniappEmbedTags } from "@/lib/miniappEmbed";
 import { basketImagePath, cleanIndexName, parseBasketParam } from "@/lib/shareBasket";
 import { BASE_TOKENIZED_STOCKS } from "@/lib/tokenizedStocks";
@@ -188,7 +189,7 @@ function rateLimited(request: NextRequest): { limited: boolean; retryAfter: numb
 const CANONICAL_HOST = (process.env.CANONICAL_HOST || "").toLowerCase();
 const OLD_HOSTS = new Set(["maxxagent-wine.vercel.app", "www.maxxagent.xyz"]);
 
-export function middleware(request: NextRequest) {
+export function middleware(request: NextRequest, event: NextFetchEvent) {
   const host = (request.headers.get("host") || "").toLowerCase();
   if (CANONICAL_HOST && host !== CANONICAL_HOST && OLD_HOSTS.has(host)) {
     const url = request.nextUrl.clone();
@@ -214,6 +215,8 @@ export function middleware(request: NextRequest) {
   const vercelCountry = (request.headers.get("x-vercel-ip-country") || "").toUpperCase();
 
   if (!BLOCKED_COUNTRIES.has(cfCountry) && !BLOCKED_COUNTRIES.has(vercelCountry)) {
+    // The skill's price list is CDN-cached, so the route itself often doesn't run: count it here (anonymous, see lib/usage)
+    if (path === "/api/skill/stocks" && request.method === "GET") event.waitUntil(countUsage(request, "skill_stocks"));
     return NextResponse.next();
   }
 
