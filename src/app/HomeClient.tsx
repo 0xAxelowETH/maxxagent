@@ -1051,7 +1051,7 @@ export default function StockMaxxingDashboard() {
     async (
       stocksData?: LiveTokenizedStock[],
       promptOverride?: string,
-      options?: { followUp?: string; riskOverride?: "Conservative" | "Balanced" | "Aggressive" }
+      options?: { followUp?: string; riskOverride?: "Conservative" | "Balanced" | "Aggressive"; autoRun?: boolean }
     ) => {
       const follow = options?.followUp?.trim();
       const baseHistory =
@@ -1074,7 +1074,8 @@ export default function StockMaxxingDashboard() {
       try {
         const res = await fetch("/api/agent", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          // The first-visit proposal runs by itself: marked so the public usage counters (/stats) don't count it
+          headers: { "Content-Type": "application/json", ...(options?.autoRun ? { "x-maxx-internal": "auto-run" } : {}) },
           body: JSON.stringify({
             stocks: stocksData || stocks,
             userPrompt: nextSteps[nextSteps.length - 1],
@@ -1163,7 +1164,8 @@ export default function StockMaxxingDashboard() {
     autoRunStarted.current = true;
     const urlPrompt = new URLSearchParams(window.location.search).get("prompt")?.trim().slice(0, 500);
     if (urlPrompt) setUserPrompt(urlPrompt);
-    triggerStockAgent(stocks, urlPrompt || undefined);
+    // A ?prompt= link is a request someone chose to send, so it counts; the default proposal doesn't
+    triggerStockAgent(stocks, urlPrompt || undefined, urlPrompt ? undefined : { autoRun: true });
   }, [stocks, agentReport, runningAgent, triggerStockAgent]);
 
   const copyToClipboard = async (text: string, key: string) => {

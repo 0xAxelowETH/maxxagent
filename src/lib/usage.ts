@@ -6,7 +6,8 @@ import { kvEnabled, kvPipeline } from "./kv";
  *  - how often the agent and the Bankr skill endpoints are used, per day (UTC)
  *  - roughly how many different people used them each day (HyperLogLog of a daily-salted hash of IP + user
  *    agent; no IP or user agent is ever stored, and the salt changes every day, so days can't be linked)
- * Not counted: internal calls (OG cards, previews, the skill calling the agent), crawlers, non-production
+ * Not counted: internal calls (OG cards, previews, the skill calling the agent, the app's automatic first-visit
+ * proposal, all marked with INTERNAL_HEADER), crawlers, non-production
  * deployments, and browsers that opened /api/usage/optout (the team's own testing).
  */
 export const USAGE_EVENTS = ["agent_request", "agent_basket", "skill_basket", "skill_stocks"] as const;

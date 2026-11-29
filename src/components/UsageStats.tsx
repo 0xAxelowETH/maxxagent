@@ -76,8 +76,8 @@ export function UsageStats() {
           )}
           <p className="text-[11px] leading-relaxed text-slate-500">
             Counted on the server, anonymously: “people” is an estimate of different visitors per day from a daily-salted hash
-            (no IP address is stored, and days can&apos;t be linked). Internal calls, link-preview crawlers and our own team&apos;s
-            browsers are not counted. Code: <span className="font-mono">src/lib/usage.ts</span>.
+            (no IP address is stored, and days can&apos;t be linked). Internal calls, the proposal the app shows by itself on a first
+            visit, link-preview crawlers and our own team&apos;s browsers are not counted. Code: <span className="font-mono">src/lib/usage.ts</span>.
           </p>
         </>
       )}
