@@ -1,6 +1,7 @@
 import { ImageResponse } from "next/og";
 import { NextRequest } from "next/server";
 import { POST as runAgent } from "@/app/api/agent/route";
+import { INTERNAL_HEADER } from "@/lib/usage";
 import { BASE_TOKENIZED_STOCKS } from "@/lib/tokenizedStocks";
 import { cleanIndexName } from "@/lib/shareBasket";
 import type { AgentAnalysisReport } from "@/lib/agentEngine";
@@ -23,7 +24,7 @@ const AGENT_TIMEOUT_MS = 3000;
 async function proposal(origin: string, prompt: string): Promise<AgentAnalysisReport | null> {
   const req = new NextRequest(new URL("/api/agent", origin), {
     method: "POST",
-    headers: { "content-type": "application/json" },
+    headers: { "content-type": "application/json", [INTERNAL_HEADER]: "og" },
     body: JSON.stringify({ userPrompt: prompt, riskProfile: "Balanced" }),
   });
   const run = runAgent(req)

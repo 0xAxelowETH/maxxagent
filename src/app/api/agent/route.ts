@@ -7,6 +7,7 @@ import { getRiskStats, riskStatsPending } from "@/lib/riskStats";
 import { getUnsupportedLive } from "@/lib/unsupportedStocks";
 import { parseMandateSteps } from "@/lib/mandate";
 import { capPromptSteps } from "@/lib/weights";
+import { countUsage } from "@/lib/usage";
 
 /**
  * Runs the rule-based stock agent over LIVE market data only.
@@ -146,6 +147,11 @@ export async function POST(request: NextRequest) {
       currentWeights,
     });
 
+    // Anonymous usage counters for /stats (skipped for internal calls, crawlers and the team)
+    after(async () => {
+      await countUsage(request, "agent_request");
+      if (report.allocations.some((a) => a.capitalSharePct > 0)) await countUsage(request, "agent_basket");
+    });
     return NextResponse.json({ ok: true, report });
   } catch {
     return NextResponse.json({ ok: false, error: "Failed to run the stock agent. Please retry." }, { status: 500 });

@@ -3,6 +3,7 @@ import { NextRequest } from "next/server";
 import { ExternalLink } from "lucide-react";
 import { GET as getStocks } from "@/app/api/stocks/route";
 import { POST as runAgent } from "@/app/api/agent/route";
+import { INTERNAL_HEADER } from "@/lib/usage";
 import { getNews } from "@/lib/newsFeed";
 import { MarketHeatmap } from "@/components/MarketHeatmap";
 import { NewsFeed, type NewsItem } from "@/components/NewsFeed";
@@ -85,7 +86,7 @@ async function build() {
       .then((r) => r.json())
       .then((d) => (Array.isArray(d?.stocks) ? (d.stocks as LiveTokenizedStock[]) : []))
       .catch(() => [] as LiveTokenizedStock[]),
-    runAgent(new NextRequest("http://internal/api/agent", { method: "POST", body: JSON.stringify({ userPrompt: SAMPLE_BRIEF, capitalUsd: 100 }) }))
+    runAgent(new NextRequest("http://internal/api/agent", { method: "POST", headers: { [INTERNAL_HEADER]: "preview" }, body: JSON.stringify({ userPrompt: SAMPLE_BRIEF, capitalUsd: 100 }) }))
       .then((r) => r.json())
       .then((d) => (d?.ok ? (d.report as Report) : null))
       .catch(() => null),

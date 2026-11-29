@@ -1,4 +1,5 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse, after } from "next/server";
+import { countUsage } from "@/lib/usage";
 import { GET as getStocks } from "@/app/api/stocks/route";
 import type { LiveTokenizedStock } from "@/lib/tokenizedStocks";
 
@@ -17,6 +18,7 @@ export async function GET(request: NextRequest) {
   const res = await getStocks(new NextRequest(new URL("/api/stocks", request.url))).catch(() => null);
   const j = res?.ok ? await res.json().catch(() => null) : null;
   if (!Array.isArray(j?.stocks)) return NextResponse.json({ ok: false, error: "Live prices are unavailable right now. Please retry." }, { status: 503 });
+  after(() => countUsage(request, "skill_stocks"));
   const stocks = (j.stocks as LiveTokenizedStock[]).map((s) => ({
     symbol: s.symbol,
     company: s.companyName,

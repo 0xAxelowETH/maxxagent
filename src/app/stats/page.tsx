@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ExternalLink, RefreshCw } from "lucide-react";
 import { SiteNav } from "@/components/SiteNav";
+import { UsageStats } from "@/components/UsageStats";
 
 interface Stats {
   ok: boolean;
@@ -144,8 +145,8 @@ export default function StatsPage() {
             {t.trades === 0 ? (
               <div className="rounded-2xl border border-dashed border-slate-800 p-6 text-center text-sm text-slate-400">
                 No trades from users yet{data.excludesTeamTestWallet ? " (our own test wallets don't count)" : ""}.{" "}
-                <Link href="/" className="text-cyan-300 underline">
-                  Be the first
+                <Link href="/start" className="text-cyan-300 underline">
+                  Be the first, from $5
                 </Link>
                 .
               </div>
@@ -332,6 +333,8 @@ export default function StatsPage() {
             </p>
           </>
         )}
+
+        <UsageStats />
       </div>
     </main>
   );

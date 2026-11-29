@@ -1,4 +1,5 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse, after } from "next/server";
+import { INTERNAL_HEADER, countUsage } from "@/lib/usage";
 import { POST as runAgent } from "@/app/api/agent/route";
 import type { AgentAnalysisReport } from "@/lib/agentEngine";
 import { BASE_TOKENIZED_STOCKS } from "@/lib/tokenizedStocks";
@@ -51,7 +52,7 @@ export async function GET(request: NextRequest) {
   const res = await runAgent(
     new NextRequest(new URL("/api/agent", request.url), {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: { "content-type": "application/json", [INTERNAL_HEADER]: "skill" },
       body: JSON.stringify({ userPrompt: prompt, promptSteps, riskProfile, ...(amountUsd ? { capitalUsd: amountUsd } : {}) }),
     })
   ).catch(() => null);
@@ -60,6 +61,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ ok: false, error: j?.error || "The agent could not build a basket right now. Please retry in a minute." }, { status: 503 });
   }
   const r = j.report;
+  after(() => countUsage(request, "skill_basket"));
 
   const basket = r.allocations
     .filter((a) => a.capitalSharePct > 0 && META.has(a.symbol))

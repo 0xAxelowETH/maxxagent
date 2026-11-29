@@ -23,6 +23,21 @@ export async function kv<T = unknown>(...cmd: (string | number)[]): Promise<T> {
   return data.result as T;
 }
 
+/** Runs several Redis commands in one round trip (Upstash /pipeline). Results come back in order. */
+export async function kvPipeline<T = unknown>(cmds: (string | number)[][]): Promise<T[]> {
+  if (!kvEnabled()) throw new Error("Shared storage is not configured");
+  const res = await fetch(`${KV_URL}/pipeline`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${KV_TOKEN}`, "Content-Type": "application/json" },
+    body: JSON.stringify(cmds.map((c) => c.map(String))),
+    cache: "no-store",
+    signal: AbortSignal.timeout(8000),
+  });
+  const data = (await res.json().catch(() => null)) as { result?: T; error?: string }[] | null;
+  if (!res.ok || !Array.isArray(data)) throw new Error(`Storage error (${res.status})`);
+  return data.map((d) => d.result as T);
+}
+
 export async function kvGetJson<T>(key: string): Promise<T | null> {
   const raw = await kv<string | null>("GET", key);
   if (!raw) return null;
