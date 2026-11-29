@@ -20,7 +20,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 
 export default function TermsPage() {
   return (
-    <main className="min-h-screen bg-[#02050c] bg-cyber-grid px-4 py-10">
+    <main className="min-h-screen xl:pl-64 bg-[#02050c] bg-cyber-grid px-4 py-10">
       <div className="mx-auto max-w-3xl space-y-8">
         <SiteNav current="terms" />
         <div>

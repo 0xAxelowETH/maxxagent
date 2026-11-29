@@ -54,7 +54,7 @@ export default async function IndexPage({ params }: { params: Promise<{ id: stri
   const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 
   return (
-    <main className="min-h-screen bg-[#03060e] px-4 py-8">
+    <main className="min-h-screen xl:pl-64 bg-[#03060e] px-4 py-8">
       <div className="mx-auto max-w-3xl space-y-6">
         <SiteNav />
 

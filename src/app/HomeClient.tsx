@@ -4,12 +4,7 @@ import React, { useEffect, useState, useCallback, useRef } from "react";
 import dynamic from "next/dynamic";
 import {
   Activity,
-  BarChart3,
   Bot,
-  CircleHelp,
-  Code2,
-  Puzzle,
-  Rocket,
   Check,
   CheckCircle2,
   ChevronDown,
@@ -17,7 +12,6 @@ import {
   ExternalLink,
   FileText,
   Coins,
-  Flame,
   Layers,
   LogOut,
   Newspaper,
@@ -60,6 +54,7 @@ import {
   type WalletHint,
 } from "@/lib/basketExecutor";
 import { MaxxAgentLogo, MaxxAgentMark } from "@/components/BrandLogo";
+import { AppSidebar, SECTION_TABS, type AppTabId } from "@/components/AppSidebar";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { OrderReview } from "@/components/OrderReview";
 import { type TradeHistoryEntry } from "@/components/TradeHistoryPanel";
@@ -94,32 +89,11 @@ const NewsFeed = dynamic(() => import("@/components/NewsFeed").then((m) => m.New
 const PairedForStock = dynamic(() => import("@/components/PairedForStock").then((m) => m.PairedForStock), { ssr: false });
 const PairedTab = dynamic(() => import("@/components/tabs/PairedTab"), { loading: TabLoading });
 
-type ActiveTab = "terminal" | "agent" | "indexes" | "news" | "paired" | "traction" | "public";
-// App sections, shared by the wide-screen sidebar and the tab bar below the header
+type ActiveTab = AppTabId;
 // B20 uiMultiplier: small steps above 1 are reinvested dividends; a jump (e.g. 8 after an 8-for-1 split) is a split
 const multiplierKind = (m: number): "split" | "dividend" | null => (m >= 1.5 || m < 0.99999 ? "split" : m > 1.00001 ? "dividend" : null);
 const multiplierNote = (m: number) => (multiplierKind(m) === "split" ? "Stock split" : multiplierKind(m) === "dividend" ? "Dividend Reinvested" : "");
 
-const SECTION_TABS: { id: ActiveTab; label: string; icon: typeof TrendingUp; badge: string }[] = [
-  { id: "terminal", label: "Market", icon: TrendingUp, badge: "10 stocks" },
-  { id: "agent", label: "Agent", icon: Bot, badge: "Agentic" },
-  { id: "indexes", label: "Indexes", icon: Layers, badge: "Onchain" },
-  { id: "news", label: "News", icon: Newspaper, badge: "Live" },
-  { id: "paired", label: "Paired", icon: Coins, badge: "Meme" },
-  { id: "traction", label: "Portfolio", icon: Zap, badge: "Yours" },
-  { id: "public", label: "Studio", icon: Flame, badge: "Team" },
-];
-// Pages outside the app: guides, proofs and terms
-// `img`: a partner mark shown as is (Bankr's own logo, unchanged, as a "works with" marker)
-const RESOURCE_LINKS: { href: string; label: string; icon: typeof TrendingUp; img?: string; isNew?: boolean }[] = [
-  { href: "/start", label: "Start with $5", icon: Rocket, isNew: true },
-  { href: "/bankr", label: "Bankr skill", icon: Puzzle, img: "/logos/partners/bankr.svg" },
-  { href: "/verify", label: "Verify", icon: ShieldCheck },
-  { href: "/stats", label: "Live stats", icon: BarChart3 },
-  { href: "/status", label: "Status", icon: Activity },
-  { href: "/faq", label: "FAQ", icon: CircleHelp },
-  { href: "/terms", label: "Terms", icon: FileText },
-];
 // Tab <-> URL (?tab=…): shareable links, and the browser's Back button goes to the previous tab
 const SLUG_BY_TAB: Partial<Record<ActiveTab, string>> = { agent: "agent", indexes: "indexes", news: "news", paired: "paired", traction: "portfolio" };
 const TAB_BY_SLUG: Record<string, ActiveTab> = { market: "terminal", agent: "agent", indexes: "indexes", news: "news", paired: "paired", portfolio: "traction" };
@@ -1903,83 +1877,14 @@ export default function StockMaxxingDashboard() {
       </div>
 
       {/* Wide screens: the sections and resources live in a fixed sidebar (the tab bar under the header hides) */}
-      <aside
-        className="fixed inset-y-0 left-0 z-40 hidden w-60 flex-col border-r border-slate-800/80 bg-[#040814]/95 backdrop-blur-xl xl:flex"
-        aria-label="Sidebar"
-      >
-        <button
-          type="button"
-          onClick={() => {
-            setActiveTab("terminal");
-            window.scrollTo({ top: 0, behavior: "smooth" });
-          }}
-          className="px-4 pt-4 pb-3 text-left cursor-pointer"
-          aria-label="MAXXAGENT home"
-        >
-          <MaxxAgentLogo size={34} tagline="Stock indexes on Base" />
-        </button>
-        <nav className="flex-1 overflow-y-auto px-3 pb-3" aria-label="Sidebar sections">
-          <p className="px-2 pb-1.5 pt-2 font-mono text-[10px] font-bold uppercase tracking-wider text-slate-500">App</p>
-          <div className="space-y-1">
-            {SECTION_TABS.filter((tab) => tab.id !== "public" || studioMode).map((tab) => {
-              const Icon = tab.icon;
-              const isActive = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  onClick={() => {
-                    setActiveTab(tab.id);
-                    window.scrollTo({ top: 0, behavior: "smooth" });
-                  }}
-                  aria-current={isActive ? "page" : undefined}
-                  className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-[13px] font-semibold transition-all cursor-pointer ${
-                    isActive
-                      ? "bg-gradient-to-r from-[#4C6FFF] to-[#1d4ed8] text-white shadow-lg shadow-[#4C6FFF]/25 border border-blue-400/30"
-                      : "text-slate-400 hover:bg-slate-800/60 hover:text-slate-200 border border-transparent"
-                  }`}
-                >
-                  <Icon className="h-4 w-4 shrink-0" />
-                  <span className="flex-1">{tab.label}</span>
-                  <span className={`rounded-full px-1.5 py-0.5 font-mono text-[9px] font-bold ${isActive ? "bg-white/20 text-white" : "bg-slate-800/90 text-slate-500"}`}>
-                    {tab.badge}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-          <p className="px-2 pb-1.5 pt-5 font-mono text-[10px] font-bold uppercase tracking-wider text-slate-500">Resources</p>
-          <div className="space-y-1">
-            {RESOURCE_LINKS.map((l) => {
-              const Icon = l.icon;
-              return (
-                <a
-                  key={l.href}
-                  href={l.href}
-                  className="flex items-center gap-2.5 rounded-xl border border-transparent px-3 py-2 text-[13px] font-semibold text-slate-400 transition hover:bg-slate-800/60 hover:text-slate-200"
-                >
-                  {l.img ? <img src={l.img} alt="" className="h-4 w-4 shrink-0 rounded" /> : <Icon className="h-4 w-4 shrink-0" />}
-                  <span className="flex-1">{l.label}</span>
-                  {l.isNew && <span className="rounded-full bg-cyan-500/15 px-1.5 py-0.5 font-mono text-[9px] font-bold text-cyan-300">New</span>}
-                </a>
-              );
-            })}
-          </div>
-        </nav>
-        <div className="space-y-2 border-t border-slate-800/80 px-4 py-3">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 font-mono text-[10px] font-bold text-emerald-300">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
-            LIVE · BASE MAINNET
-          </span>
-          <a
-            href="https://github.com/0xAxelowETH/maxxagent"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 hover:text-slate-300"
-          >
-            <Code2 className="h-3.5 w-3.5" /> Open source (MIT)
-          </a>
-        </div>
-      </aside>
+      <AppSidebar
+        activeTab={activeTab}
+        studioMode={studioMode}
+        onTab={(id) => {
+          setActiveTab(id);
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }}
+      />
 
       {/* Compact context bar */}
       <div className="relative z-30 border-b border-slate-800/80 bg-[#040814]/95 px-3 sm:px-4 py-1 text-[10px] sm:text-[11px] backdrop-blur-md">

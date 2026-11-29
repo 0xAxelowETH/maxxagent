@@ -91,7 +91,7 @@ export default function StatsPage() {
 
   const t = data?.totals;
   return (
-    <main className="min-h-screen bg-[#02050c] bg-cyber-grid px-4 py-10">
+    <main className="min-h-screen xl:pl-64 bg-[#02050c] bg-cyber-grid px-4 py-10">
       <div className="mx-auto max-w-5xl space-y-6">
         <SiteNav current="stats" />
         <div className="flex flex-wrap items-end justify-between gap-3">

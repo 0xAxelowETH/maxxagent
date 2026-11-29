@@ -1,8 +1,12 @@
 import Link from "next/link";
 import { MaxxAgentLogo } from "./BrandLogo";
 import { ThemeToggle } from "./ThemeToggle";
+import { AppSidebar } from "./AppSidebar";
 
-/** Shared top navigation for the content pages (stats, verify, FAQ, terms, stock and index pages). */
+/**
+ * Shared top navigation for the content pages (stats, verify, FAQ, terms, status, start, Bankr, stock and index pages).
+ * On wide screens the app's sidebar stays too (pages add `xl:pl-64` to their <main>), so it never disappears.
+ */
 export function SiteNav({ current }: { current?: "stats" | "verify" | "faq" | "terms" | "status" }) {
   const links: { href: string; label: string; key: string }[] = [
     { href: "/stats", label: "Live stats", key: "stats" },
@@ -12,7 +16,9 @@ export function SiteNav({ current }: { current?: "stats" | "verify" | "faq" | "t
   ];
   return (
     <nav className="flex flex-wrap items-center justify-between gap-2 sm:gap-3" aria-label="Site">
-      <Link href="/" className="inline-block min-w-0 shrink" aria-label="MAXXAGENT home">
+      <AppSidebar />
+      {/* the sidebar shows the logo on wide screens */}
+      <Link href="/" className="inline-block min-w-0 shrink xl:invisible" aria-label="MAXXAGENT home">
         <MaxxAgentLogo size={32} />
       </Link>
       <div className="flex items-center gap-1.5 sm:gap-2 text-xs shrink-0">

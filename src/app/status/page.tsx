@@ -115,7 +115,7 @@ export default async function StatusPage() {
   const toneText = { rose: "text-rose-300", amber: "text-amber-300", emerald: "text-emerald-300" }[overall.tone];
 
   return (
-    <main className="min-h-screen bg-[#02050c] bg-cyber-grid px-4 py-10">
+    <main className="min-h-screen xl:pl-64 bg-[#02050c] bg-cyber-grid px-4 py-10">
       <div className="mx-auto max-w-4xl space-y-6">
         <SiteNav current="status" />
         <div className="flex flex-wrap items-end justify-between gap-3">

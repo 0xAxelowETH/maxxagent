@@ -232,7 +232,7 @@ const FAQ: { q: string; a: React.ReactNode }[] = [
 
 export default function FaqPage() {
   return (
-    <main className="min-h-screen bg-[#02050c] bg-cyber-grid px-4 py-10">
+    <main className="min-h-screen xl:pl-64 bg-[#02050c] bg-cyber-grid px-4 py-10">
       <div className="mx-auto max-w-3xl space-y-8">
         <SiteNav current="faq" />
         <div>

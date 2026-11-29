@@ -29,7 +29,7 @@ const buyHref = (b: (typeof BASKETS)[number], usd: number) => `/?${basketToQuery
 
 export default function StartPage() {
   return (
-    <main className="min-h-screen bg-[#02050c] bg-cyber-grid px-4 py-10">
+    <main className="min-h-screen xl:pl-64 bg-[#02050c] bg-cyber-grid px-4 py-10">
       <div className="mx-auto max-w-3xl space-y-6">
         <SiteNav />
         <div className="space-y-2">

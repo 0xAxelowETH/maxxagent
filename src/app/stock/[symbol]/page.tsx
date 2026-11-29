@@ -71,7 +71,7 @@ export default async function StockPage({ params }: { params: Promise<{ symbol: 
   const peers = BASE_TOKENIZED_STOCKS.filter((p) => p.sector === s.sector && p.symbol !== s.symbol);
 
   return (
-    <main className="min-h-screen bg-[#02050c] bg-cyber-grid px-4 py-8">
+    <main className="min-h-screen xl:pl-64 bg-[#02050c] bg-cyber-grid px-4 py-8">
       <div className="mx-auto max-w-5xl space-y-6">
         <SiteNav />
 
