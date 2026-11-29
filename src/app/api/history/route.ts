@@ -3,11 +3,12 @@ import { createPublicClient, parseAbi } from "viem";
 import { baseTransport } from "@/lib/rpc";
 import { base } from "viem/chains";
 import { BASE_TOKENIZED_STOCKS } from "@/lib/tokenizedStocks";
+import { kv, kvEnabled, kvGetJson } from "@/lib/kv";
 
 /**
  * Real price history for one tokenized stock:
  *  - nav: Chainlink total-return feed rounds read onchain (getRoundData), 24/5
- *  - dex: DEX OHLCV closes from GeckoTerminal for the deepest pool, 24/7
+ *  - dex: DEX OHLCV closes from GeckoTerminal for the busiest pool (24h volume), 24/7; last good answer kept in KV
  * Nothing is synthesized: if a source is unavailable its series is empty.
  */
 export const maxDuration = 60;
@@ -102,43 +103,79 @@ async function chainlinkHistory(feed: `0x${string}`, sinceSec: number, maxRounds
   return points.reverse();
 }
 
-async function dexHistory(token: string, geckoPath: string, sinceSec: number) {
-  const poolsRes = await fetch(`${GECKO}/tokens/${token}/pools?page=1`, {
-    headers: { Accept: "application/json" },
-    // no-store: Next's fetch cache can hand back a days-old answer once before revalidating; this route already
-    // caches its own result (5 min in memory + the CDN), so a fresh read here costs little
-    cache: "no-store",
-    signal: AbortSignal.timeout(8000),
-  });
-  if (!poolsRes.ok) return { pool: null as string | null, points: [] as [number, number][], failed: true };
-  const pools: { attributes: { address: string; reserve_in_usd: string; volume_usd?: { h24?: string } } }[] = (await poolsRes.json())?.data ?? [];
-  // The pool people actually trade in: highest 24h volume first (reserves alone can point at a dead pool)
-  const vol = (p: (typeof pools)[number]) => Number(p.attributes.volume_usd?.h24) || 0;
-  const ranked = [...pools]
-    .sort((a, b) => vol(b) - vol(a) || (Number(b.attributes.reserve_in_usd) || 0) - (Number(a.attributes.reserve_in_usd) || 0))
-    .slice(0, 3);
+type Candle = [number, number];
+const POOL_TTL_S = 6 * 3600; // which pool is busiest changes slowly
+const CANDLE_TTL_S = 2 * 86_400; // last good candles, used when GeckoTerminal is rate-limited
 
-  const sep = geckoPath.includes("?") ? "&" : "?";
-  // Deepest pool first; fall back to the next pool only if a pool answers with no candles.
-  // Stop on HTTP errors (e.g. 429 rate limit) to avoid hammering the API.
-  for (const candidate of ranked) {
-    const pool = candidate.attributes.address;
-    const ohlcRes = await fetch(`${GECKO}/pools/${pool}/ohlcv/${geckoPath}${sep}currency=usd&token=${token}`, {
+/** GeckoTerminal GET with one retry on 429. Vercel's shared IPs hit its per-IP limit often. */
+async function geckoJson<T>(url: string): Promise<{ ok: boolean; data: T | null }> {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const res = await fetch(url, {
       headers: { Accept: "application/json" },
+      // no-store: Next's fetch cache can hand back a days-old answer once; last good answers live in KV instead
       cache: "no-store",
       signal: AbortSignal.timeout(8000),
-    });
-    if (!ohlcRes.ok) return { pool, points: [] as [number, number][], failed: true };
-    const list: number[][] = (await ohlcRes.json())?.data?.attributes?.ohlcv_list ?? [];
-    // [timestamp, open, high, low, close, volume] — newest first
-    // Candles only exist when there were trades, so a quiet pool can return candles from weeks ago: keep the window only
-    const points = list
-      .map((c) => [c[0], c[4]] as [number, number])
+    }).catch(() => null);
+    if (res?.ok) return { ok: true, data: (await res.json().catch(() => null)) as T | null };
+    if (res?.status !== 429 || attempt === 1) return { ok: false, data: null };
+    await new Promise((r) => setTimeout(r, 1500));
+  }
+  return { ok: false, data: null };
+}
+
+async function kvRead<T>(key: string): Promise<T | null> {
+  return kvEnabled() ? kvGetJson<T>(key).catch(() => null) : null;
+}
+function kvWrite(key: string, value: unknown, ttl: number) {
+  if (kvEnabled()) void kv("SET", key, JSON.stringify(value), "EX", ttl).catch(() => undefined);
+}
+
+/** The pools people actually trade in: highest 24h volume first (GeckoTerminal lists dead pools with big "reserves" first) */
+async function busiestPools(token: string): Promise<string[] | null> {
+  const key = `hist:pools:${token.toLowerCase()}`;
+  const cached = await kvRead<string[]>(key);
+  if (cached?.length) return cached;
+  type Pool = { attributes: { address: string; reserve_in_usd: string; volume_usd?: { h24?: string } } };
+  const { ok, data } = await geckoJson<{ data?: Pool[] }>(`${GECKO}/tokens/${token}/pools?page=1`);
+  if (!ok) return null;
+  const vol = (p: Pool) => Number(p.attributes.volume_usd?.h24) || 0;
+  const ranked = [...(data?.data ?? [])]
+    .sort((a, b) => vol(b) - vol(a) || (Number(b.attributes.reserve_in_usd) || 0) - (Number(a.attributes.reserve_in_usd) || 0))
+    .slice(0, 3)
+    .map((p) => p.attributes.address);
+  if (ranked.length) kvWrite(key, ranked, POOL_TTL_S);
+  return ranked;
+}
+
+async function dexHistory(token: string, geckoPath: string, sinceSec: number) {
+  const pools = await busiestPools(token);
+  if (!pools) return { pool: null as string | null, points: [] as Candle[], failed: true };
+
+  const sep = geckoPath.includes("?") ? "&" : "?";
+  // Candles only exist when there were trades, so a quiet pool can return candles from weeks ago: keep the window only
+  const inWindow = (list: number[][]) =>
+    list
+      .map((c) => [c[0], c[4]] as Candle)
       .filter(([t, p]) => p > 0 && t >= sinceSec)
       .reverse();
+  // Busiest pool first; fall back to the next pool only if a pool has no candles in the window
+  for (const pool of pools) {
+    const key = `hist:ohlcv:${pool.toLowerCase()}:${geckoPath}`;
+    const { ok, data } = await geckoJson<{ data?: { attributes?: { ohlcv_list?: number[][] } } }>(
+      `${GECKO}/pools/${pool}/ohlcv/${geckoPath}${sep}currency=usd&token=${token}`
+    );
+    let list = data?.data?.attributes?.ohlcv_list ?? [];
+    if (ok && list.length) kvWrite(key, list, CANDLE_TTL_S);
+    if (!ok) {
+      // Rate-limited: use the last good candles for this pool (still cut to the window), else report the failure
+      list = (await kvRead<number[][]>(key)) ?? [];
+      const points = inWindow(list);
+      return { pool, points, failed: points.length === 0 };
+    }
+    const points = inWindow(list);
     if (points.length > 0) return { pool, points, failed: false };
   }
-  return { pool: ranked[0]?.attributes.address ?? null, points: [] as [number, number][], failed: false };
+  return { pool: pools[0] ?? null, points: [] as Candle[], failed: false };
 }
 
 const inflightHistory = new Map<string, Promise<{ body: Record<string, unknown>; cacheable: boolean }>>();
