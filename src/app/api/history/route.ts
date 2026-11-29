@@ -66,6 +66,26 @@ async function chainlinkHistory(feed: `0x${string}`, sinceSec: number, maxRounds
     }
   }
 
+  // Busy feeds (volatile stocks update every few minutes) need more rounds than maxRounds to cover the window.
+  // Then read every k-th round instead, so the chart spans the whole timeframe with the same number of reads.
+  const okTimes = results.filter((r) => r.status === "success").map((r) => Number((r.result as readonly bigint[])[3]));
+  const newestT = okTimes[0];
+  const oldestT = okTimes[okTimes.length - 1];
+  if (results.length >= maxRounds && oldestT !== undefined && oldestT > sinceSec && newestT > oldestT) {
+    const needed = ((newestT - sinceSec) / (newestT - oldestT)) * results.length;
+    const stride = BigInt(Math.max(2, Math.ceil(needed / maxRounds)));
+    const sampledIds: bigint[] = [];
+    for (let i = 0n; i < BigInt(maxRounds) && latestId - i * stride > phaseBase; i++) sampledIds.push(latestId - i * stride);
+    const sampled: typeof results = [];
+    for (let i = 0; i < sampledIds.length; i += 200) {
+      const batch = await read(sampledIds.slice(i, i + 200));
+      sampled.push(...batch);
+      const lastOk = [...batch].reverse().find((r) => r.status === "success");
+      if (!lastOk || Number((lastOk.result as readonly bigint[])[3]) < sinceSec) break;
+    }
+    results.splice(0, results.length, ...sampled);
+  }
+
   let roundFailures = 0;
   for (const r of results) {
     if (r.status !== "success") {
@@ -82,16 +102,20 @@ async function chainlinkHistory(feed: `0x${string}`, sinceSec: number, maxRounds
   return points.reverse();
 }
 
-async function dexHistory(token: string, geckoPath: string) {
+async function dexHistory(token: string, geckoPath: string, sinceSec: number) {
   const poolsRes = await fetch(`${GECKO}/tokens/${token}/pools?page=1`, {
     headers: { Accept: "application/json" },
-    next: { revalidate: 3600 },
+    // no-store: Next's fetch cache can hand back a days-old answer once before revalidating; this route already
+    // caches its own result (5 min in memory + the CDN), so a fresh read here costs little
+    cache: "no-store",
     signal: AbortSignal.timeout(8000),
   });
   if (!poolsRes.ok) return { pool: null as string | null, points: [] as [number, number][], failed: true };
-  const pools: { attributes: { address: string; reserve_in_usd: string } }[] = (await poolsRes.json())?.data ?? [];
+  const pools: { attributes: { address: string; reserve_in_usd: string; volume_usd?: { h24?: string } } }[] = (await poolsRes.json())?.data ?? [];
+  // The pool people actually trade in: highest 24h volume first (reserves alone can point at a dead pool)
+  const vol = (p: (typeof pools)[number]) => Number(p.attributes.volume_usd?.h24) || 0;
   const ranked = [...pools]
-    .sort((a, b) => (Number(b.attributes.reserve_in_usd) || 0) - (Number(a.attributes.reserve_in_usd) || 0))
+    .sort((a, b) => vol(b) - vol(a) || (Number(b.attributes.reserve_in_usd) || 0) - (Number(a.attributes.reserve_in_usd) || 0))
     .slice(0, 3);
 
   const sep = geckoPath.includes("?") ? "&" : "?";
@@ -101,13 +125,17 @@ async function dexHistory(token: string, geckoPath: string) {
     const pool = candidate.attributes.address;
     const ohlcRes = await fetch(`${GECKO}/pools/${pool}/ohlcv/${geckoPath}${sep}currency=usd&token=${token}`, {
       headers: { Accept: "application/json" },
-      next: { revalidate: 300 },
+      cache: "no-store",
       signal: AbortSignal.timeout(8000),
     });
     if (!ohlcRes.ok) return { pool, points: [] as [number, number][], failed: true };
     const list: number[][] = (await ohlcRes.json())?.data?.attributes?.ohlcv_list ?? [];
     // [timestamp, open, high, low, close, volume] — newest first
-    const points = list.map((c) => [c[0], c[4]] as [number, number]).filter(([, p]) => p > 0).reverse();
+    // Candles only exist when there were trades, so a quiet pool can return candles from weeks ago: keep the window only
+    const points = list
+      .map((c) => [c[0], c[4]] as [number, number])
+      .filter(([t, p]) => p > 0 && t >= sinceSec)
+      .reverse();
     if (points.length > 0) return { pool, points, failed: false };
   }
   return { pool: ranked[0]?.attributes.address ?? null, points: [] as [number, number][], failed: false };
@@ -140,7 +168,7 @@ export async function GET(request: NextRequest) {
     job = (async () => {
       const [navRes, dexRes] = await Promise.allSettled([
         dexOnly ? Promise.resolve([] as [number, number][]) : chainlinkHistory(stock.chainlinkFeed, since, TF[tf].maxRounds),
-        navOnly ? Promise.resolve({ pool: null, points: [] as [number, number][], failed: false }) : dexHistory(stock.b20Address, TF[tf].gecko),
+        navOnly ? Promise.resolve({ pool: null, points: [] as [number, number][], failed: false }) : dexHistory(stock.b20Address, TF[tf].gecko, since),
       ]);
 
       const navFailed = !dexOnly && navRes.status === "rejected";

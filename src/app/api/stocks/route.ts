@@ -6,6 +6,8 @@ import { base } from "viem/chains";
 import {
   BASE_TOKENIZED_STOCKS,
   B20_AND_CHAINLINK_ABI,
+  B20_POLICY_REGISTRY,
+  B20_RECEIVER_POLICY_SCOPE,
   COINBASE_ORACLE_REGISTRY_ADDRESS,
   LiveTokenizedStock,
 } from "@/lib/tokenizedStocks";
@@ -148,7 +150,9 @@ async function fetchLiveBaseDexPools(): Promise<Record<string, DexScreenerPair>>
       res = await fetch(`https://api.dexscreener.com/tokens/v1/base/${allAddresses}`, {
         signal: ctrl.signal,
         headers: { Accept: "application/json" },
-        next: { revalidate: 15 },
+        // no-store: a cached answer can be served stale once after a quiet spell (hours-old 24/7 prices);
+        // this route already caches for 15 s in memory and on the CDN
+        cache: "no-store",
       });
     } finally {
       clearTimeout(timer);
@@ -250,6 +254,7 @@ async function buildMarket(): Promise<LiveTokenizedStock[]> {
     { address: meta.chainlinkFeed, abi: B20_AND_CHAINLINK_ABI, functionName: "latestRoundData" as const },
     { address: meta.b20Address, abi: B20_AND_CHAINLINK_ABI, functionName: "totalSupply" as const },
     { address: meta.b20Address, abi: B20_AND_CHAINLINK_ABI, functionName: "uiMultiplier" as const },
+    { address: meta.b20Address, abi: B20_AND_CHAINLINK_ABI, functionName: "policyId" as const, args: [B20_RECEIVER_POLICY_SCOPE] as const },
   ]);
   const marketMulticall = await publicClient.multicall({ allowFailure: true, contracts: marketContracts }).catch(() => null);
 
@@ -263,16 +268,17 @@ async function buildMarket(): Promise<LiveTokenizedStock[]> {
     };
     const liveDexPool = dexPoolsByAddr[meta.b20Address.toLowerCase()];
     const safeDexUrl = liveDexPool?.url && /^https:\/\//i.test(liveDexPool.url) ? liveDexPool.url : undefined;
-    const base = idx * 3;
+    const base = idx * 4;
     const roundRes = marketMulticall?.[base];
     const supplyRes = marketMulticall?.[base + 1];
     const multRes = marketMulticall?.[base + 2];
+    const policyRes = marketMulticall?.[base + 3];
 
     if (roundRes?.status === "success" && supplyRes?.status === "success") {
       const [roundId, answer, , updatedAt, answeredInRound] = roundRes.result as readonly [bigint, bigint, bigint, bigint, bigint];
       const rawSupplyHex = supplyRes.result as bigint;
       const rawMultiplier = multRes?.status === "success" ? (multRes.result as bigint) : 0n;
-      const rawPolicy = null;
+      const rawPolicy = policyRes?.status === "success" ? Number(policyRes.result as bigint) : null;
 
       const isRoundValid = Number(answer) > 0 && Number(updatedAt) > 0 && Number(updatedAt) <= nowSec + 300 && answeredInRound >= roundId;
       const navPrice = isRoundValid ? Number(answer) / 1e8 : fb.price;
@@ -406,7 +412,7 @@ export async function GET(request: NextRequest) {
       const perStock = liveStocks.flatMap((stock) => [
         { address: stock.b20Address, abi: B20_AND_CHAINLINK_ABI, functionName: "balanceOf" as const, args: [walletAddr] as const },
         { address: stock.b20Address, abi: B20_AND_CHAINLINK_ABI, functionName: "balanceOfUI" as const, args: [walletAddr] as const },
-        { address: stock.b20Address, abi: B20_AND_CHAINLINK_ABI, functionName: "policyId" as const },
+        { address: stock.b20Address, abi: B20_AND_CHAINLINK_ABI, functionName: "policyId" as const, args: [B20_RECEIVER_POLICY_SCOPE] as const },
       ]);
       const usdcCall = {
         address: USDC_BASE,
@@ -429,7 +435,7 @@ export async function GET(request: NextRequest) {
             .multicall({
               allowFailure: true,
               contracts: policyChecks.map((x) => ({
-                address: x.stock.b20Address,
+                address: B20_POLICY_REGISTRY,
                 abi: B20_AND_CHAINLINK_ABI,
                 functionName: "isAuthorized" as const,
                 args: [x.policy as bigint, walletAddr] as const,

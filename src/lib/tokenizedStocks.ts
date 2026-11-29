@@ -444,6 +444,11 @@ export const PROGRAMMABLE_INDEX_PRESETS: ProgrammableIndexPreset[] = [
   },
 ];
 
+/** B20 PolicyRegistry precompile on Base: isAuthorized(policyId, account) */
+export const B20_POLICY_REGISTRY = "0x8453000000000000000000000000000000000002" as const;
+/** keccak256("TRANSFER_RECEIVER_POLICY"): who may receive (and so hold) the token */
+export const B20_RECEIVER_POLICY_SCOPE = "0x8a4b3fa2d8b921852bc0089c6ef0958aa6961897be36fd731330fe2cd23f8363" as const;
+
 export const B20_AND_CHAINLINK_ABI = [
   {
     inputs: [],
@@ -516,7 +521,8 @@ export const B20_AND_CHAINLINK_ABI = [
     type: "function",
   },
   {
-    inputs: [],
+    // Since Base's Denim upgrade a B20 token has one policy per scope (sender, receiver, executor)
+    inputs: [{ internalType: "bytes32", name: "policyScope", type: "bytes32" }],
     name: "policyId",
     outputs: [{ internalType: "uint64", name: "", type: "uint64" }],
     stateMutability: "view",
@@ -524,9 +530,10 @@ export const B20_AND_CHAINLINK_ABI = [
   },
   {
     inputs: [
-      { internalType: "uint256", name: "id", type: "uint256" },
+      { internalType: "uint64", name: "policyId", type: "uint64" },
       { internalType: "address", name: "account", type: "address" },
     ],
+    // lives on the B20 PolicyRegistry (B20_POLICY_REGISTRY), not on the token
     name: "isAuthorized",
     outputs: [{ internalType: "bool", name: "", type: "bool" }],
     stateMutability: "view",
