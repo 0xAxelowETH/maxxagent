@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { MarketStatus } from "./MarketStatus";
 import { BASE_TOKENIZED_STOCKS } from "@/lib/tokenizedStocks";
@@ -110,7 +111,7 @@ export function StockLive({ symbol, color }: { symbol: string; color: string }) 
         ["DEX liquidity", live.dexLiquidityUsd ? compact(live.dexLiquidityUsd) : "—"],
         ["DEX volume 24h", live.dexVolume24hUsd ? compact(live.dexVolume24hUsd) : "—"],
         ["Onchain market cap", compact(live.onchainMarketCapUsd), `${live.totalSupplyTokens.toLocaleString("en-US", { maximumFractionDigits: 0 })} tokens`],
-        ["Multiplier", live.uiMultiplier.toFixed(6), "dividends & splits"],
+        ["Multiplier", live.uiMultiplier.toFixed(6), live.uiMultiplier >= 1.5 ? `${+live.uiMultiplier.toFixed(4)}-for-1 split` : "dividends & splits"],
         ["Trading venue", sessionLabel?.label ?? "24/7 DEX", sessionLabel?.open ? "NAV & DEX live" : "DEX live · NAV paused"],
       ]
     : [];
@@ -126,6 +127,16 @@ export function StockLive({ symbol, color }: { symbol: string; color: string }) 
           </a>
         ) : null;
       })()}
+      {live && live.uiMultiplier >= 1.5 && (
+        <p data-testid="split-banner" className="rounded-xl border border-cyan-800/60 bg-cyan-950/30 px-3 py-2 text-xs leading-relaxed text-slate-300">
+          <b className="text-white">{symbol} is {+live.uiMultiplier.toFixed(4)}x after a {+live.uiMultiplier.toFixed(4)}-for-1 stock split.</b>{" "}
+          Each token now stands for {+live.uiMultiplier.toFixed(4)} shares at 1/{+live.uiMultiplier.toFixed(4)} of the old share
+          price. Your tokens and their value did not change, and there is nothing to claim.{" "}
+          <Link href="/faq" className="text-cyan-300 underline">
+            How the multiplier works
+          </Link>
+        </p>
+      )}
       {failed ? (
         <p className="text-xs text-amber-200">Live data is unavailable right now. Please retry in a moment.</p>
       ) : !live ? (
@@ -489,7 +500,10 @@ function B20Panel({ symbol, live }: { symbol: string; live: Live }) {
       <ul className="space-y-1">
         <li>
           <b className="text-slate-100">Dividends &amp; splits:</b> carried by the token&apos;s multiplier, now{" "}
-          <span className="font-mono">{live.uiMultiplier.toFixed(6)}×</span>. Share counts and values here already include it.
+          <span className="font-mono">{live.uiMultiplier.toFixed(6)}×</span>. Share counts and values here already include it.{" "}
+          <Link href="/faq" className="underline hover:text-slate-200">
+            What is the multiplier?
+          </Link>
         </li>
         <li>
           <b className="text-slate-100">Transfer policy:</b>{" "}

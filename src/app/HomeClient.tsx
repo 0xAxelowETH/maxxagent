@@ -7,6 +7,7 @@ import {
   Bot,
   Check,
   CheckCircle2,
+  CircleHelp,
   ChevronDown,
   Copy,
   ExternalLink,
@@ -92,7 +93,8 @@ const PairedTab = dynamic(() => import("@/components/tabs/PairedTab"), { loading
 type ActiveTab = AppTabId;
 // B20 uiMultiplier: small steps above 1 are reinvested dividends; a jump (e.g. 8 after an 8-for-1 split) is a split
 const multiplierKind = (m: number): "split" | "dividend" | null => (m >= 1.5 || m < 0.99999 ? "split" : m > 1.00001 ? "dividend" : null);
-const multiplierNote = (m: number) => (multiplierKind(m) === "split" ? "Stock split" : multiplierKind(m) === "dividend" ? "Dividend Reinvested" : "");
+const multiplierNote = (m: number) =>
+  multiplierKind(m) === "split" ? `${+m.toFixed(4)}-for-1 split · value unchanged` : multiplierKind(m) === "dividend" ? "Dividend Reinvested" : "";
 
 // Tab <-> URL (?tab=…): shareable links, and the browser's Back button goes to the previous tab
 const SLUG_BY_TAB: Partial<Record<ActiveTab, string>> = { agent: "agent", indexes: "indexes", news: "news", paired: "paired", traction: "portfolio" };
@@ -2991,8 +2993,13 @@ export default function StockMaxxingDashboard() {
                         </button>
                       </th>
                       <th className="py-3.5 px-4 text-right">
-                        <button type="button" onClick={() => toggleSort("mult")} className="inline-flex items-center gap-1 hover:text-white cursor-pointer">
-                          B20 Multiplier
+                        <button
+                          type="button"
+                          onClick={() => toggleSort("mult")}
+                          className="inline-flex items-center gap-1 hover:text-white cursor-pointer"
+                          title="How many real shares one token stands for. Starts at 1x. Dividends raise it a little; a stock split raises it in one step (SNDKc is 8x after an 8-for-1 split). Your tokens and their dollar value stay the same, only the share count changes."
+                        >
+                          B20 Multiplier <CircleHelp className="h-3 w-3 opacity-60" aria-hidden="true" />
                           {tableSort.col === "mult" && <span>{tableSort.dir === "asc" ? "▲" : "▼"}</span>}
                         </button>
                       </th>

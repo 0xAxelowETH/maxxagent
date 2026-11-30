@@ -114,8 +114,12 @@ function PortfolioPositionsView({
   onDemoAction?: (message: string) => void;
   onEmptyCta?: () => void;
 }) {
-  const multSharesBoost = rows.reduce((a, r) => a + Math.max(0, r.sharesUI - r.rawTokens), 0);
-  const multUsdGain = rows.reduce(
+  // Only reinvested dividends add value; a split (multiplier jump, e.g. SNDKc 8x) just divides the same value into more shares
+  const isSplit = (m: number) => m >= 1.5 || m < 0.99999;
+  const divRows = rows.filter((r) => !isSplit(r.st.uiMultiplier));
+  const splitRows = rows.filter((r) => isSplit(r.st.uiMultiplier));
+  const multSharesBoost = divRows.reduce((a, r) => a + Math.max(0, r.sharesUI - r.rawTokens), 0);
+  const multUsdGain = divRows.reduce(
     (a, r) => a + (r.st.uiMultiplier > 1.00001 ? r.usdValue * (1 - 1 / r.st.uiMultiplier) : 0),
     0
   );
@@ -137,14 +141,24 @@ function PortfolioPositionsView({
           </button>
         </div>
       )}
-      {rows.length > 0 && (multSharesBoost > 0 || (topHold && topHold.pct > 50)) && (
+      {rows.length > 0 && (multSharesBoost > 0 || splitRows.length > 0 || (topHold && topHold.pct > 50)) && (
         <div className="flex flex-wrap items-center gap-2 text-[11px]">
+          {splitRows.map((r) => (
+            <span
+              key={r.st.symbol}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-600/60 bg-slate-800/60 px-3 py-1 text-slate-200"
+              title="A stock split changes how many shares each token stands for. Your tokens and their dollar value stay the same."
+            >
+              {r.st.symbol}: {+r.st.uiMultiplier.toFixed(4)}-for-1 split ·{" "}
+              <strong className="font-mono tabular-nums text-white">{r.sharesUI.toFixed(4)} sh</strong> · value unchanged
+            </span>
+          ))}
           {multSharesBoost > 0 && (
             <span
               className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/35 bg-emerald-500/10 px-3 py-1 text-emerald-200"
-              title="Extra share-equivalent earned via B20 dividend/split multiplier (already included in live Stocks value)"
+              title="Extra shares from reinvested dividends (B20 multiplier above 1). Already included in the live value."
             >
-              B20 multiplier captured:{" "}
+              Dividends reinvested:{" "}
               <strong className="font-mono tabular-nums text-white">+{multSharesBoost.toFixed(6)} sh</strong>{" "}
               {multUsdGain >= 0.005 && <span className="font-mono tabular-nums text-emerald-300">(≈ ${multUsdGain.toFixed(2)})</span>}
             </span>
