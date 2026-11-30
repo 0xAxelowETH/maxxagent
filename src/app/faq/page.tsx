@@ -80,6 +80,11 @@ const FAQ: { q: string; a: React.ReactNode }[] = [
         <br />
         Prices on MAXXAGENT are per token, so the SNDKc price did not drop by 8. Share counts are shown with the multiplier
         already applied, so they match the real stock.
+        <br />
+        <br />
+        <b>Example: buying $1 of SNDKc.</b> At about $707 per token you get about 0.0014 SNDKc. That token amount stands for
+        about 0.0113 shares (x8) at about $88 per share (/8), which is still $1. The 8 is not leverage like a perp or
+        futures: if SanDisk moves 1%, your $1 moves 1%.
       </>
     ),
   },
