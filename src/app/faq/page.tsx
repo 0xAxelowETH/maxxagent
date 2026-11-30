@@ -61,21 +61,21 @@ const FAQ: { q: string; a: React.ReactNode }[] = [
     ),
   },
   {
-    q: "What is the multiplier, and why is SNDKc 8x?",
+    q: "Why does 1 SNDKc token equal 8 shares? (the multiplier)",
     a: (
       <>
         The token in your wallet never changes: you keep the same number of tokens. What changes is how many real shares
         each token stands for, and that number is the multiplier (<code>uiMultiplier</code>, read live from the token
-        contract). It starts at 1x.
+        contract). It starts at 1.
         <br />
         <br />
         <b>Dividends: small steps up.</b> A cash dividend is reinvested into more shares, so the multiplier rises a little
-        (for example NVDAc at about 1.0005x). That small extra is real value.
+        (for example 1 NVDAc is about 1.0005 shares). That small extra is real value.
         <br />
         <br />
-        <b>Stock splits: one big step.</b> SanDisk split its stock 8-for-1 on Nov 19, 2026, so SNDKc went from 1x to 8x.
+        <b>Stock splits: one big step.</b> SanDisk split its stock 8-for-1 on Nov 19, 2026, so 1 SNDKc went from 1 share to 8 shares.
         One SNDKc token now stands for 8 shares, each at 1/8 of the old share price. The value of your tokens did not
-        change, and you don&apos;t need to claim, swap or do anything.
+        change: an 8 is not an 8x gain. You don&apos;t need to claim, swap or do anything.
         <br />
         <br />
         Prices on MAXXAGENT are per token, so the SNDKc price did not drop by 8. Share counts are shown with the multiplier

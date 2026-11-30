@@ -93,6 +93,8 @@ const PairedTab = dynamic(() => import("@/components/tabs/PairedTab"), { loading
 type ActiveTab = AppTabId;
 // B20 uiMultiplier: small steps above 1 are reinvested dividends; a jump (e.g. 8 after an 8-for-1 split) is a split
 const multiplierKind = (m: number): "split" | "dividend" | null => (m >= 1.5 || m < 0.99999 ? "split" : m > 1.00001 ? "dividend" : null);
+// Shares one token stands for, written as a count ("8", "1.0005") instead of "8x", so it never reads as an 8x gain
+const sharesPerToken = (m: number, dp = 4) => (m >= 1.5 || m < 0.99999 ? String(+m.toFixed(4)) : m.toFixed(dp));
 const multiplierNote = (m: number) =>
   multiplierKind(m) === "split" ? `${+m.toFixed(4)}-for-1 split · value unchanged` : multiplierKind(m) === "dividend" ? "Dividend Reinvested" : "";
 
@@ -2590,7 +2592,7 @@ export default function StockMaxxingDashboard() {
                 <div className="glass-panel glass-panel-hover rounded-2xl p-4 flex flex-col justify-between">
                   <div className="flex items-center justify-between">
                     <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                      ERC-8056 Multipliers
+                      Shares per token
                     </span>
                   </div>
                   <div className="my-2 space-y-1 font-mono text-xs">
@@ -2600,7 +2602,7 @@ export default function StockMaxxingDashboard() {
                     ).map((st) => (
                       <div key={st.symbol} className="flex justify-between">
                         <span className="text-slate-300">{st.symbol}:</span>
-                        <span className="text-emerald-400 font-bold">{st.uiMultiplier.toFixed(6)}x</span>
+                        <span className="text-emerald-400 font-bold">{sharesPerToken(st.uiMultiplier, 6)}</span>
                       </div>
                     ))}
                     {stocks.length === 0 && <div className="text-slate-500">Loading live multipliers…</div>}
@@ -2773,7 +2775,7 @@ export default function StockMaxxingDashboard() {
                               </span>
                               {stock.uiMultiplier > 1.00001 && (
                                 <span className="rounded bg-emerald-500/15 border border-emerald-500/30 px-1.5 py-0.5 font-mono tabular-nums text-[9px] font-bold text-emerald-300">
-                                  {stock.uiMultiplier.toFixed(4)}x
+                                  1 token = {sharesPerToken(stock.uiMultiplier)} sh
                                 </span>
                               )}
                             </div>
@@ -2869,8 +2871,8 @@ export default function StockMaxxingDashboard() {
                 </div>
                 <div className="flex items-center gap-2 text-xs">
                   <span className="inline-flex items-center gap-1.5 rounded-md bg-emerald-500/10 border border-emerald-500/30 px-2.5 py-1 font-mono text-emerald-300">
-                    Multiplier active:{" "}
-                    {stocks.filter((st) => multiplierKind(st.uiMultiplier)).map((st) => `${st.symbol} ${st.uiMultiplier >= 1.5 ? `${+st.uiMultiplier.toFixed(4)}x split` : `${st.uiMultiplier.toFixed(4)}x`}`).join(" · ") || "none"}
+                    Shares per token:{" "}
+                    {stocks.filter((st) => multiplierKind(st.uiMultiplier)).map((st) => `${st.symbol} ${sharesPerToken(st.uiMultiplier)}${multiplierKind(st.uiMultiplier) === "split" ? " (split, same value)" : ""}`).join(" · ") || "all 1"}
                   </span>
                 </div>
               </div>
@@ -2903,7 +2905,7 @@ export default function StockMaxxingDashboard() {
 
                   {[
                     { id: "ALL", label: "All Stocks" },
-                    { id: "DIVIDEND", label: "Multiplier ≠ 1x (dividends & splits)" },
+                    { id: "DIVIDEND", label: "Dividends & splits" },
                     { id: "DISCOUNT", label: "Below NAV" },
                   ].map((sig) => (
                     <button
@@ -2997,9 +2999,9 @@ export default function StockMaxxingDashboard() {
                           type="button"
                           onClick={() => toggleSort("mult")}
                           className="inline-flex items-center gap-1 hover:text-white cursor-pointer"
-                          title="How many real shares one token stands for. Starts at 1x. Dividends raise it a little; a stock split raises it in one step (SNDKc is 8x after an 8-for-1 split). Your tokens and their dollar value stay the same, only the share count changes."
+                          title="How many real shares one token stands for (the B20 uiMultiplier). It starts at 1. Dividends raise it a little; a stock split raises it in one step (1 SNDKc = 8 shares after an 8-for-1 split). Your tokens and their dollar value stay the same, only the share count changes."
                         >
-                          B20 Multiplier <CircleHelp className="h-3 w-3 opacity-60" aria-hidden="true" />
+                          Shares per token <CircleHelp className="h-3 w-3 opacity-60" aria-hidden="true" />
                           {tableSort.col === "mult" && <span>{tableSort.dir === "asc" ? "▲" : "▼"}</span>}
                         </button>
                       </th>
@@ -3132,7 +3134,7 @@ export default function StockMaxxingDashboard() {
                                   : "bg-slate-800/80 text-slate-300"
                               }`}
                             >
-                              {stock.uiMultiplier.toFixed(6)}x
+                              {sharesPerToken(stock.uiMultiplier, 6)}
                             </span>
                             {hasDividendBoost && (
                               <div className="text-[10px] text-emerald-400 mt-0.5">

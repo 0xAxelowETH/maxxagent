@@ -1162,9 +1162,9 @@ export function InteractiveB20TradingChart({
 
             <div className="grid grid-cols-2 gap-2.5 font-mono text-xs">
               <div className="rounded-xl border border-slate-800/90 bg-[#081022] p-3">
-                <div className="text-[10px] text-slate-400 font-sans">B20 uiMultiplier</div>
-                <div className="text-sm font-extrabold text-emerald-400 mt-0.5">{uiMultiplier.toFixed(6)}x</div>
-                <div className="text-[10px] text-slate-500">dividends & splits</div>
+                <div className="text-[10px] text-slate-400 font-sans">Shares per token</div>
+                <div className="text-sm font-extrabold text-emerald-400 mt-0.5">{uiMultiplier >= 1.5 ? +uiMultiplier.toFixed(4) : uiMultiplier.toFixed(6)}</div>
+                <div className="text-[10px] text-slate-500">{uiMultiplier >= 1.5 ? "stock split, same value" : "dividends & splits"}</div>
               </div>
               <div className="rounded-xl border border-slate-800/90 bg-[#081022] p-3">
                 <div className="text-[10px] text-slate-400 font-sans">DEX liquidity (all pools)</div>
@@ -1891,7 +1891,7 @@ export function BasketSnapshotCard({
           <div className="text-[10px] text-slate-500">&lt; $100K in DEX pools</div>
         </div>
         <div className="rounded-xl border border-slate-800/90 bg-[#040814]/90 p-3">
-          <div className="text-[10px] text-slate-400 font-sans">Multiplier &gt; 1</div>
+          <div className="text-[10px] text-slate-400 font-sans">Dividends &amp; splits</div>
           <div className="text-base font-extrabold text-blue-300 mt-0.5">{withDividends.length}</div>
           <div className="text-[10px] text-slate-500 truncate">{withDividends.join(", ") || "—"}</div>
         </div>

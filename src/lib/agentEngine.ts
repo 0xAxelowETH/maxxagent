@@ -312,9 +312,10 @@ export function runAutonomousStockAgent(params: {
       reasons.push(`${stock.weekendGapPct.toFixed(2)}% above NAV on DEX (premium)`);
     }
     // B: reinvested dividends reflected in the multiplier
-    if (stock.uiMultiplier > 1.0001) {
+    // (a split, e.g. SNDKc 8-for-1, also raises the multiplier but adds no value, so it earns nothing)
+    if (stock.uiMultiplier > 1.0001 && stock.uiMultiplier < 1.5) {
       score += 4;
-      reasons.push(`dividends reinvested (multiplier ${stock.uiMultiplier.toFixed(4)}x)`);
+      reasons.push(`dividends reinvested (1 token = ${stock.uiMultiplier.toFixed(4)} shares)`);
     }
     // C: liquidity depth (execution quality); unknown liquidity stays neutral
     if (typeof stock.dexLiquidityUsd === "number") {
@@ -657,7 +658,8 @@ export function runAutonomousStockAgent(params: {
       if (s.dexLiquidityUsd) parts.push(`pool liquidity ${s.dexLiquidityUsd >= 1e6 ? `$${(s.dexLiquidityUsd / 1e6).toFixed(1)}M` : `$${Math.round(s.dexLiquidityUsd / 1e3)}K`}`);
       links.push({ label: "DEX pool", url: `https://dexscreener.com/base/${s.dexPairAddress}` });
     } else parts.push("no live DEX quote, NAV used");
-    if (s.uiMultiplier > 1.0001) parts.push(`multiplier ${s.uiMultiplier.toFixed(4)}x`);
+    if (s.uiMultiplier >= 1.5) parts.push(`1 token = ${+s.uiMultiplier.toFixed(4)} shares after a stock split (same value)`);
+    else if (s.uiMultiplier > 1.0001) parts.push(`1 token = ${s.uiMultiplier.toFixed(4)} shares (dividends reinvested)`);
     const r = risk[s.symbol];
     if (r) parts.push(`volatility ${r.volPct.toFixed(0)}% a year, largest fall ${r.maxDrawdownPct.toFixed(0)}% (${r.days} trading days of Chainlink NAV since ${r.from})`);
     links.push({ label: "Token", url: `https://basescan.org/token/${s.b20Address}` });
