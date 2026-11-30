@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { SiteNav } from "@/components/SiteNav";
+import { OFFICIAL_TOKEN } from "@/lib/officialToken";
 
 export const metadata: Metadata = {
   title: "FAQ — MAXXAGENT",
@@ -10,7 +11,7 @@ export const metadata: Metadata = {
 
 const GITHUB = "https://github.com/0xAxelowETH/maxxagent";
 
-const FAQ: { q: string; a: React.ReactNode }[] = [
+const FAQ: { id?: string; q: string; a: React.ReactNode }[] = [
   {
     q: "What is MAXXAGENT?",
     a: (
@@ -196,6 +197,29 @@ const FAQ: { q: string; a: React.ReactNode }[] = [
     ),
   },
   {
+    id: "token",
+    q: "Does MAXXAGENT have a token?",
+    a: (
+      <>
+        Yes: <b>${OFFICIAL_TOKEN.symbol}</b>, a community token for people following the build, launched with Bankr on{" "}
+        {OFFICIAL_TOKEN.chain}. The only official contract is{" "}
+        <a href={OFFICIAL_TOKEN.basescanUrl} target="_blank" rel="noopener noreferrer" className="break-all font-mono text-cyan-300 underline">
+          {OFFICIAL_TOKEN.address}
+        </a>
+        . Any other contract using the name is not ours.
+        <br />
+        <br />
+        It is not a stock, not backed by stocks, and not a share of MAXXAGENT. It gives no rights, no revenue and no
+        access to anything, and there are no promises or roadmap tied to its price. It is kept out of the product: you
+        can&apos;t buy it here, and it is never part of a basket. Bankr&apos;s standard launch put 85% of the supply in the
+        pool and vested 15% to the creator over a year; creator fees from trading go to the builder&apos;s wallet.
+        <br />
+        <br />
+        Memecoin risk: the price can go to zero. Only buy what you can afford to lose. Not financial advice.
+      </>
+    ),
+  },
+  {
     q: "Where can I see MAXXAGENT's usage?",
     a: (
       <>
@@ -268,8 +292,8 @@ export default function FaqPage() {
           <p className="text-sm text-slate-400">How MAXXAGENT works, what it costs, and what to watch out for.</p>
         </div>
         <div className="space-y-3">
-          {FAQ.map(({ q, a }) => (
-            <details key={q} className="group rounded-2xl border border-slate-800 bg-[#0b1120] p-4 open:border-slate-700">
+          {FAQ.map(({ id, q, a }) => (
+            <details key={q} id={id} className="group scroll-mt-20 rounded-2xl border border-slate-800 bg-[#0b1120] p-4 open:border-slate-700">
               <summary className="cursor-pointer list-none text-sm font-bold text-white flex items-center justify-between gap-3">
                 {q}
                 <span className="text-slate-500 transition group-open:rotate-45">+</span>

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { SiteNav } from "@/components/SiteNav";
 import { miniappEmbedTags } from "@/lib/miniappEmbed";
+import { OFFICIAL_TOKEN } from "@/lib/officialToken";
 import { BANKR_DESCRIPTION, BANKR_TITLE, SITE_URL, ogPaths } from "@/lib/siteMeta";
 
 export const metadata: Metadata = {
@@ -154,6 +155,26 @@ GET https://maxxagent.xyz/api/skill/stocks         (live prices of the 10 stocks
               SKILL.md
             </a>{" "}
             (open source, MIT).
+          </p>
+        </section>
+
+        <section className="rounded-2xl border border-slate-800 bg-[#0b1120] p-5 space-y-2 text-sm text-slate-300">
+          <h2 className="text-base font-extrabold text-white">Community token, launched with Bankr</h2>
+          <p>
+            <b className="text-white">${OFFICIAL_TOKEN.symbol}</b> was{" "}
+            <a href={OFFICIAL_TOKEN.launchTweetUrl} target="_blank" rel="noopener noreferrer" className="text-cyan-300 underline">
+              launched with Bankr
+            </a>{" "}
+            on {OFFICIAL_TOKEN.chain}. Official contract:
+          </p>
+          <Code>{OFFICIAL_TOKEN.address}</Code>
+          <p className="text-xs text-slate-500">
+            A community token, not a stock and not a share of MAXXAGENT, with no promises tied to its price. It is not part of
+            the product or the skill. Memecoin risk: it can go to zero.{" "}
+            <Link href="/faq#token" className="text-cyan-300 underline">
+              More in the FAQ
+            </Link>
+            .
           </p>
         </section>
 
