@@ -2004,6 +2004,16 @@ export default function StockMaxxingDashboard() {
               </div>
             </div>
 
+            <a
+              href="#official-token"
+              data-testid="official-token-chip"
+              className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-cyan-500/40 bg-cyan-500/10 px-2.5 py-1 text-[11px] font-semibold text-cyan-200 hover:bg-cyan-500/20"
+              title="The only official $MAXXAGENT contract, with sourced facts and a look-alike checker"
+            >
+              <span className="h-1.5 w-1.5 rounded-full bg-cyan-300" />
+              $MAXXAGENT · official
+            </a>
+
             <ThemeToggle />
 
             {walletAddress ? (
