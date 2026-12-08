@@ -63,6 +63,7 @@ import { MarketStatus } from "@/components/MarketStatus";
 import { usMarketStatus } from "@/lib/marketHours";
 import { detectMiniApp } from "@/lib/miniApp";
 import { MarketHeatmap } from "@/components/MarketHeatmap";
+import { OfficialTokenCard } from "@/components/OfficialTokenCard";
 import { alertPctOf, computeDrift, driftSummary, parseSavedTarget, type RebalanceLogEntry, type SavedTarget } from "@/lib/drift";
 import { capPromptSteps, roundWeightsBps } from "@/lib/weights";
 import { TermsGate, TERMS_STORAGE_KEY } from "@/components/TermsGate";
@@ -3640,6 +3641,8 @@ export default function StockMaxxingDashboard() {
           )}
         </div>
       )}
+
+      <OfficialTokenCard />
 
       {/* Footer: participation statement + disclaimers (no third-party marks: Stocks Maxxing rules 6.7 / 11) */}
       <footer className="border-t border-slate-800/80 bg-[#070b14] px-4 pt-6 pb-28 md:pb-6 mt-12">
