@@ -38,7 +38,7 @@ export function GET() {
       heroImageUrl: `${SITE}/brand/maxxagent-og.png`,
       tagline: "Your own stock index on Base",
       ogTitle: "MAXXAGENT",
-      ogDescription: "Build and buy your own index of tokenized stocks on Base, from your own wallet. Not financial advice.",
+      ogDescription: "Build and buy your own tokenized stock index on Base from your own wallet. Not financial advice.",
       ogImageUrl: `${SITE}/brand/maxxagent-og.png`,
       screenshotUrls: [1, 2, 3].map((n) => `${SITE}/brand/screens/screen-${n}.png`),
       // legacy embed fields, for older clients (the fc:miniapp meta tag is the current form)
